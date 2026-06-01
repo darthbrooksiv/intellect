@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>i27 - Intellect</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --mint: #24F7CD; --dark: #0a1a14; --gutter: 50px; }
+  html, body { width: 100%; min-height: 100vh; }
+  body {
+    background: var(--mint);
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 500;
+    color: var(--dark);
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  * { cursor: none !important; }
+
+  #custom-cursor {
+    position: fixed;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    width: 20px;
+    height: 20px;
+  }
+  #fluid-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.50;
+  }
+  .page {
+    position: relative;
+    z-index: 1;
+    padding-left: var(--gutter);
+    padding-right: var(--gutter);
+  }
+  nav { padding-top: 48px; padding-bottom: 48px; }
+  nav svg { display: block; }
+  .hero { padding-top: 48px; padding-bottom: 16px; max-width: 820px; }
+  .eyebrow {
+    font-size: 13px; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase;
+    opacity: 0.55; margin-bottom: 28px;
+  }
+  h1 {
+    font-size: clamp(52px, 7vw, 88px);
+    font-weight: 700; line-height: 1.0;
+    letter-spacing: -0.03em; margin-bottom: 32px;
+    color: #ffffff;
+  }
+  h1 span {
+    display: inline-block;
+    background: rgba(0,0,0,0.08);
+    border-radius: 0; padding: 0 12px;
+  }
+  .hero-body {
+    font-size: 20px; font-weight: 500;
+    line-height: 1.6; opacity: 0.75;
+    max-width: 560px; margin-bottom: 64px;
+  }
+  .form-label {
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase;
+    color: rgba(0,0,0,0.45); margin-bottom: 6px; display: block;
+  }
+  .form-row {
+    display: flex;
+    align-items: stretch;
+    max-width: 440px;
+    border: 1px solid rgba(255,255,255,0.5);
+    border-radius: 0;
+    overflow: hidden;
+    transition: border-color 0.2s ease;
+  }
+  .form-row:focus-within { border-color: rgba(255,255,255,1); }
+  .form-row input[type="email"] {
+    flex: 1; height: 48px; padding: 0 16px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13px; font-weight: 500;
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    outline: none;
+  }
+  .form-row input[type="email"]::placeholder { color: rgba(255,255,255,0.4); }
+  .form-row button {
+    height: 48px; padding: 0 20px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    background: rgba(255,255,255,0.15);
+    color: #ffffff;
+    border: none;
+    border-left: 1px solid rgba(255,255,255,0.5);
+    transition: background 0.15s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .form-row button:hover { background: rgba(255,255,255,0.25); }
+  .form-row button:active { background: rgba(255,255,255,0.35); }
+  .success-msg {
+    display: none; align-items: center; gap: 12px;
+    max-width: 480px; padding: 16px 20px;
+    background: rgba(255,255,255,0.15); border-radius: 0;
+  }
+  .success-msg.visible { display: flex; }
+  .success-icon {
+    width: 28px; height: 28px; border-radius: 0;
+    background: var(--dark);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .success-icon svg { display: block; }
+  .success-msg p { font-size: 14px; font-weight: 700; letter-spacing: 0.04em; color: #ffffff; }
+  .success-msg span { display: block; font-size: 13px; font-weight: 500; opacity: 0.7; color: #ffffff; margin-top: 2px; }
+  .divider { border: none; border-top: 1.5px solid rgba(255,255,255,0.25); }
+  .details { padding-top: 16px; padding-bottom: 80px; display: flex; gap: 80px; }
+  .detail-label { font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.45; margin-bottom: 6px; }
+  .detail-value { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; color: #ffffff; }
+  @media (max-width: 768px) {
+    :root { --gutter: 32px; }
+    h1 { font-size: 48px; }
+    .form-row { flex-direction: column; max-width: 100%; border-radius: 0; }
+    .form-row input[type="email"] { height: 44px; }
+    .form-row button {
+      border-left: none !important;
+      border-top: 1px solid rgba(255,255,255,0.5);
+      height: 44px; width: 100%;
+    }
+    .details { flex-direction: column; gap: 32px; }
+  }
+  /* Auth checkboxes — desktop only */
+  @media (max-width: 768px) {
+    #auth-checks { display: none !important; }
+    #form-wrapper { opacity: 1 !important; }
+    #form-wrapper input[type="email"] { opacity: 1 !important; pointer-events: auto !important; }
+    #form-wrapper button { opacity: 1 !important; pointer-events: auto !important; }
+  }
+  /* Auth checkboxes */
+  .auth-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 32px;
+  }
+  .auth-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.9);
+    transition: color 0.4s ease;
+    user-select: none;
+  }
+  .auth-check.checked { color: #ffffff; }
+  .auth-box {
+    width: 14px; height: 14px;
+    border: 1.5px solid rgba(255,255,255,0.9);
+    border-radius: 0;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color 0.4s ease, background 0.4s ease;
+  }
+  .auth-check.checked .auth-box {
+    border-color: #ffffff;
+    background: #ffffff;
+  }
+  .auth-check.checked .auth-box::after {
+    content: "";
+    display: block;
+    width: 8px; height: 5px;
+    border-left: 1.5px solid #24F7CD;
+    border-bottom: 1.5px solid #24F7CD;
+    transform: rotate(-45deg) translateY(-1px);
+  }
+
+  /* Locked form */
+  .form-locked input[type="email"] {
+    opacity: 0.3;
+    pointer-events: none;
+  }
+  .form-locked button {
+    pointer-events: none;
+  }
+  /* Unlocked button — full white fill */
+  #form-wrapper:not(.form-locked) button {
+    background: #ffffff;
+    color: #24F7CD;
+    border-left-color: rgba(255,255,255,0.5);
+  }
+  #form-wrapper:not(.form-locked) button:hover {
+    background: rgba(255,255,255,0.9);
+  }
+
+  @keyframes slideInLeft { from { opacity: 0; transform: translateX(-52px); } to { opacity: 1; transform: translateX(0); } }
+  .animate { opacity: 0; animation: slideInLeft 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .d1 { animation-delay: 0.05s; } .d2 { animation-delay: 0.18s; }
+  .d3 { animation-delay: 0.32s; } .d4 { animation-delay: 0.48s; }
+  .d5 { animation-delay: 0.64s; }
+</style>
+</head>
+<body>
+
+<canvas id="fluid-canvas"></canvas>
+
+<!-- Custom cursor: thin black + with white circle -->
+<svg id="custom-cursor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="10" cy="10" r="7" fill="none" stroke="white" stroke-width="0.5"/>
+  <line x1="10" y1="4" x2="10" y2="16" stroke="black" stroke-width="1"/>
+  <line x1="4" y1="10" x2="16" y2="10" stroke="black" stroke-width="1"/>
+</svg>
+
+<div class="page">
+  <nav class="animate d1" style="display:flex; align-items:center; justify-content:space-between; padding-top:48px; padding-bottom:48px;">
+    <svg id="i27-logo" width="160" height="50" viewBox="0 0 200 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- main body: 27 + i bar + 8 shape -->
+      <path d="M199.704 0C201.04 6.44385 197.758 12.7397 191.605 15.5371L189.046 16.7002L189.055 16.7197L145.438 36.8721C137.122 40.5565 129.013 48.2396 129.013 56.0391V61.6084H115.579V55.3828C115.579 42.7417 125.982 31.9553 140.183 25.584L169.368 12.2148H127.62C120.925 12.2148 115.497 6.78721 115.497 0.0917969H199.376L199.318 0.145508L199.704 0ZM6.11035 24.9668C9.42193 24.9668 12.116 27.6012 12.2158 30.8887H12.2871V61.5254H0V30.8887H0.00488281C0.104648 27.6013 2.79884 24.9669 6.11035 24.9668ZM88.6367 0.0849609C98.5724 0.0849609 106.628 8.69956 106.628 18.6182C106.628 28.5368 98.5724 36.9053 88.6367 36.9053H51.6914C44.5899 36.9053 37.762 42.927 35.7998 49.2344H92.4795C105.999 49.2344 106 58.1191 106 61.5088H22.3428V55.3721C22.3428 39.3374 34.8951 24.6309 51.6914 24.6309H88.6367C91.7818 24.6309 94.3319 21.7578 94.332 18.6182C94.3319 15.4785 91.7817 12.3604 88.6367 12.3604H37.8438C23.1815 12.3603 22.873 3.47444 22.873 0.0849609H88.6367Z" fill="#ffffff"/>
+      <!-- dot — color changes with mouse -->
+      <path id="logo-dot" d="M6.11035 0.251953C9.48509 0.251953 12.2207 2.98846 12.2207 6.36328C12.2206 9.73802 9.48503 12.4736 6.11035 12.4736C2.73574 12.4735 0.000100722 9.73797 0 6.36328C0 2.98851 2.73568 0.25204 6.11035 0.251953Z" fill="#ffffff"/>
+    </svg>
+    <!-- Quote ticker — inline, right of logo, desktop only -->
+    <div id="quote-ticker" style="
+      display: none;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 4px;
+      text-align: right;
+      pointer-events: all;
+      height: 50px;
+      overflow: hidden;
+    ">
+      <p id="quote-text" style="
+        font-family: 'Montserrat', sans-serif;
+        font-size: 11px;
+        font-weight: 500;
+        line-height: 1.5;
+        color: #000000;
+        opacity: 0.05;
+        transition: opacity 0.5s ease, color 0.3s ease;
+        margin: 0;
+        white-space: nowrap;
+      "></p>
+      <!-- dot — bottom right aligned -->
+      <svg id="quote-dot" width="10" height="10" viewBox="0 0 12.22 12.22" style="flex-shrink:0; align-self:flex-end; opacity:0; transition: opacity 0.3s ease;" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6.11035 0.251953C9.48509 0.251953 12.2207 2.98846 12.2207 6.36328C12.2206 9.73802 9.48503 12.4736 6.11035 12.4736C2.73574 12.4735 0.000100722 9.73797 0 6.36328C0 2.98851 2.73568 0.25204 6.11035 0.251953Z" fill="#ffffff"/>
+      </svg>
+    </div>
+  </nav>
+  <hr class="divider" />
+  <section class="hero">
+    <div class="animate d2" style="display:flex; gap:48px; margin-bottom:28px;">
+      <div>
+        <p class="detail-label">Date</p>
+        <p class="detail-value">Spring 2027</p>
+      </div>
+      <div>
+        <p class="detail-label">Format</p>
+        <p class="detail-value">Festival</p>
+      </div>
+      <div>
+        <p class="detail-label">Attendance</p>
+        <p class="detail-value">Invite only</p>
+      </div>
+    </div>
+    <h1 class="animate d3">r u<br />there?</h1>
+    <!-- Auth checks -->
+    <div class="auth-checks animate d4" id="auth-checks">
+      <div class="auth-check" id="check-mouse">
+        <div class="auth-box"></div>
+        <span>Calibrate motion (<span id="move-count" style="color:rgba(0,0,0,0.45);">5</span>)</span>
+      </div>
+      <div class="auth-check" id="check-clue">
+        <div class="auth-box"></div>
+        <span>Find the hidden clue</span>
+      </div>
+    </div>
+
+    <div class="animate d5 form-locked" id="form-wrapper">
+      <label class="form-label" for="email-input">Authenticate to unlock registration</label>
+      <div class="form-row" id="form-row">
+        <input type="email" id="email-input" placeholder="your@email.com" autocomplete="email" disabled />
+        <button type="button" onclick="handleSubmit()">GET ON LIST</button>
+      </div>
+      <p style="font-family:'Montserrat',sans-serif; font-size:11px; font-weight:500; color:rgba(255,255,255,0.55); margin-top:10px; letter-spacing:0.04em;">Sign up before 6/31 and get 5 invites.</p>
+
+      <div class="success-msg" id="success-msg" role="status" aria-live="polite">
+        <div class="success-icon">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M2.5 7L5.5 10L11.5 4" stroke="#24F7CD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <p>You're on the list.</p>
+          <span>We'll reach out as soon as registration opens.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- BANNER -->
+  <div class="banner" style="position:fixed; bottom:32px; left:50px; z-index:10; pointer-events:none;">
+    <svg width="361" height="20" viewBox="0 0 361 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M353.166 8.09668V15.5636H352.251V4.04837H353.143V5.87011H353.233C353.503 5.27536 353.935 4.79806 354.53 4.43821C355.125 4.07836 355.832 3.89844 356.652 3.89844C357.426 3.89844 358.106 4.06337 358.691 4.39323C359.281 4.72309 359.74 5.1929 360.07 5.80264C360.405 6.40739 360.573 7.12959 360.573 7.96923V15.5636H359.658V8.00672C359.658 7.02713 359.366 6.23996 358.781 5.64521C358.201 5.04546 357.434 4.74558 356.479 4.74558C355.839 4.74558 355.27 4.88552 354.77 5.16541C354.27 5.44529 353.878 5.83763 353.593 6.34242C353.308 6.84221 353.166 7.42696 353.166 8.09668Z" fill="white"/>
+<path d="M345.026 15.8025C344.077 15.8025 343.232 15.5476 342.492 15.0378C341.753 14.523 341.17 13.8158 340.746 12.9162C340.321 12.0166 340.108 10.992 340.108 9.84251C340.108 8.68799 340.321 7.66342 340.746 6.76879C341.17 5.86917 341.753 5.16196 342.492 4.64718C343.232 4.13239 344.077 3.875 345.026 3.875C345.976 3.875 346.821 4.13239 347.56 4.64718C348.3 5.16196 348.882 5.86917 349.307 6.76879C349.732 7.66842 349.944 8.69299 349.944 9.84251C349.944 10.992 349.732 12.0166 349.307 12.9162C348.882 13.8158 348.3 14.523 347.56 15.0378C346.821 15.5476 345.976 15.8025 345.026 15.8025ZM345.026 14.9554C345.831 14.9554 346.533 14.728 347.133 14.2732C347.738 13.8183 348.205 13.2036 348.535 12.4289C348.87 11.6542 349.037 10.7921 349.037 9.84251C349.037 8.8929 348.87 8.03326 348.535 7.26358C348.2 6.48891 347.733 5.87416 347.133 5.41935C346.533 4.95955 345.831 4.72964 345.026 4.72964C344.222 4.72964 343.519 4.95955 342.92 5.41935C342.32 5.87416 341.853 6.48891 341.518 7.26358C341.183 8.03326 341.016 8.8929 341.016 9.84251C341.016 10.7921 341.18 11.6542 341.51 12.4289C341.845 13.2036 342.312 13.8183 342.912 14.2732C343.517 14.728 344.222 14.9554 345.026 14.9554Z" fill="white"/>
+<path d="M336.852 15.564V4.04886H337.759V15.564H336.852ZM337.31 2.00971C337.11 2.00971 336.935 1.93974 336.785 1.7998C336.64 1.65986 336.567 1.48993 336.567 1.29001C336.567 1.0901 336.64 0.920167 336.785 0.780225C336.93 0.640283 337.105 0.570312 337.31 0.570312C337.509 0.570312 337.682 0.640283 337.827 0.780225C337.977 0.920167 338.052 1.0901 338.052 1.29001C338.052 1.48993 337.979 1.65986 337.834 1.7998C337.689 1.93974 337.514 2.00971 337.31 2.00971Z" fill="white"/>
+<path d="M334.259 4.04791V4.86507H329.229V4.04791H334.259ZM330.93 1.28906H331.837V12.8417C331.837 13.3115 331.927 13.6964 332.107 13.9963C332.292 14.2911 332.532 14.511 332.827 14.656C333.127 14.7959 333.447 14.8659 333.787 14.8659C333.952 14.8659 334.094 14.8534 334.214 14.8284C334.339 14.8034 334.456 14.7709 334.566 14.7309L334.791 15.5631C334.651 15.6131 334.496 15.6556 334.326 15.6905C334.156 15.7305 333.957 15.7505 333.727 15.7505C333.247 15.7505 332.792 15.6431 332.362 15.4282C331.937 15.2132 331.593 14.9009 331.328 14.491C331.063 14.0812 330.93 13.5864 330.93 13.0067V1.28906Z" fill="white"/>
+<path d="M323.641 15.8025C322.661 15.8025 321.799 15.5451 321.055 15.0303C320.31 14.5106 319.728 13.8009 319.308 12.9012C318.893 12.0016 318.686 10.982 318.686 9.84251C318.686 8.70298 318.895 7.68341 319.315 6.78378C319.735 5.88416 320.317 5.17446 321.062 4.65467C321.807 4.13489 322.664 3.875 323.633 3.875C324.363 3.875 325.028 4.02494 325.628 4.32481C326.232 4.62469 326.732 5.04201 327.127 5.57679C327.527 6.11157 327.782 6.73131 327.892 7.43601H326.962C326.812 6.65634 326.437 6.01161 325.838 5.50182C325.243 4.98704 324.511 4.72964 323.641 4.72964C322.861 4.72964 322.167 4.94955 321.557 5.38937C320.947 5.82419 320.467 6.42643 320.117 7.19611C319.768 7.96079 319.593 8.83793 319.593 9.82751C319.593 10.8021 319.763 11.6767 320.102 12.4514C320.442 13.2211 320.917 13.8308 321.527 14.2807C322.137 14.7305 322.841 14.9554 323.641 14.9554C324.206 14.9554 324.721 14.8429 325.185 14.618C325.655 14.3931 326.047 14.0732 326.362 13.6584C326.677 13.2436 326.885 12.7588 326.985 12.204H327.914C327.804 12.9137 327.554 13.5385 327.164 14.0782C326.775 14.618 326.277 15.0403 325.673 15.3452C325.068 15.6501 324.391 15.8025 323.641 15.8025Z" fill="white"/>
+<path d="M315.463 11.4763V4.04688H316.377V15.5621H315.463V13.6953H315.388C315.118 14.2901 314.681 14.7749 314.076 15.1497C313.476 15.5246 312.766 15.712 311.947 15.712C311.192 15.712 310.525 15.5471 309.945 15.2172C309.365 14.8873 308.911 14.42 308.581 13.8153C308.251 13.2055 308.086 12.4808 308.086 11.6412V4.04688H309.001V11.6037C309.001 12.5633 309.29 13.3405 309.87 13.9352C310.455 14.525 311.21 14.8199 312.134 14.8199C312.734 14.8199 313.286 14.6849 313.791 14.415C314.296 14.1452 314.701 13.7603 315.006 13.2605C315.31 12.7557 315.463 12.161 315.463 11.4763Z" fill="white"/>
+<path d="M300.1 15.8044C299.175 15.8044 298.368 15.5495 297.678 15.0397C296.989 14.53 296.454 13.8277 296.074 12.9331C295.699 12.0335 295.512 11.0014 295.512 9.83691C295.512 8.6824 295.702 7.65782 296.081 6.7632C296.466 5.86357 297.004 5.15887 297.693 4.64908C298.383 4.1343 299.188 3.8769 300.107 3.8769C300.767 3.8769 301.339 4.00435 301.824 4.25925C302.314 4.50914 302.724 4.8415 303.054 5.25633C303.388 5.67116 303.643 6.12596 303.818 6.62076H303.908V0.210938H304.815V15.5645H303.931V13.0531H303.818C303.633 13.5479 303.376 14.0052 303.046 14.425C302.716 14.8398 302.306 15.1747 301.817 15.4296C301.327 15.6795 300.755 15.8044 300.1 15.8044ZM300.182 14.9573C300.962 14.9573 301.629 14.7349 302.184 14.2901C302.744 13.8402 303.171 13.2305 303.466 12.4608C303.766 11.6861 303.916 10.809 303.916 9.82942C303.916 8.84983 303.766 7.97769 303.466 7.21301C303.171 6.44333 302.744 5.83858 302.184 5.39877C301.629 4.95395 300.962 4.73155 300.182 4.73155C299.393 4.73155 298.715 4.95645 298.151 5.40627C297.591 5.85108 297.161 6.45833 296.861 7.228C296.566 7.99768 296.419 8.86482 296.419 9.82942C296.419 10.794 296.566 11.6637 296.861 12.4383C297.161 13.213 297.591 13.8277 298.151 14.2826C298.715 14.7324 299.393 14.9573 300.182 14.9573Z" fill="white"/>
+<path d="M288.925 15.8025C287.975 15.8025 287.131 15.5476 286.391 15.0378C285.651 14.523 285.069 13.8158 284.644 12.9162C284.219 12.0166 284.007 10.992 284.007 9.84251C284.007 8.68799 284.219 7.66342 284.644 6.76879C285.069 5.86917 285.651 5.16196 286.391 4.64718C287.131 4.13239 287.975 3.875 288.925 3.875C289.874 3.875 290.719 4.13239 291.459 4.64718C292.198 5.16196 292.781 5.86917 293.205 6.76879C293.63 7.66842 293.843 8.69299 293.843 9.84251C293.843 10.992 293.63 12.0166 293.205 12.9162C292.781 13.8158 292.198 14.523 291.459 15.0378C290.719 15.5476 289.874 15.8025 288.925 15.8025ZM288.925 14.9554C289.729 14.9554 290.432 14.728 291.031 14.2732C291.636 13.8183 292.103 13.2036 292.433 12.4289C292.768 11.6542 292.936 10.7921 292.936 9.84251C292.936 8.8929 292.768 8.03326 292.433 7.26358C292.098 6.48891 291.631 5.87416 291.031 5.41935C290.432 4.95955 289.729 4.72964 288.925 4.72964C288.12 4.72964 287.418 4.95955 286.818 5.41935C286.218 5.87416 285.751 6.48891 285.416 7.26358C285.081 8.03326 284.914 8.8929 284.914 9.84251C284.914 10.7921 285.079 11.6542 285.409 12.4289C285.744 13.2036 286.211 13.8183 286.811 14.2732C287.415 14.728 288.12 14.9554 288.925 14.9554Z" fill="white"/>
+<path d="M278.644 15.5632V4.04806H279.536V5.84731H279.618C279.868 5.25755 280.29 4.78525 280.885 4.4304C281.48 4.07055 282.157 3.89062 282.917 3.89062C282.997 3.89062 283.077 3.89062 283.157 3.89062C283.237 3.89062 283.312 3.89312 283.382 3.89812V4.82024C283.322 4.81524 283.249 4.80774 283.164 4.79775C283.084 4.78275 282.984 4.77525 282.864 4.77525C282.225 4.77525 281.655 4.9127 281.155 5.18758C280.66 5.46247 280.27 5.84231 279.985 6.32711C279.701 6.80691 279.558 7.35668 279.558 7.97642V15.5632H278.644Z" fill="white"/>
+<path d="M267.016 19.8808V4.04743H267.908V6.61885H268.02C268.2 6.12406 268.453 5.66925 268.777 5.25442C269.107 4.8396 269.515 4.50724 269.999 4.25734C270.489 4.00245 271.064 3.875 271.724 3.875C272.653 3.875 273.463 4.12989 274.153 4.63968C274.842 5.14947 275.377 5.85417 275.757 6.7538C276.137 7.64842 276.327 8.67549 276.327 9.83501C276.327 10.9945 276.134 12.0241 275.749 12.9237C275.37 13.8183 274.835 14.523 274.145 15.0378C273.46 15.5476 272.658 15.8025 271.739 15.8025C271.084 15.8025 270.509 15.6776 270.014 15.4277C269.525 15.1778 269.112 14.8454 268.777 14.4306C268.448 14.0108 268.195 13.551 268.02 13.0512H267.93V19.8808H267.016ZM267.915 9.82751C267.915 10.8071 268.065 11.6842 268.365 12.4589C268.665 13.2286 269.095 13.8383 269.655 14.2881C270.214 14.733 270.882 14.9554 271.656 14.9554C272.441 14.9554 273.113 14.7305 273.673 14.2807C274.238 13.8258 274.667 13.2111 274.962 12.4364C275.262 11.6617 275.412 10.7921 275.412 9.82751C275.412 8.86292 275.265 7.99578 274.97 7.2261C274.675 6.45642 274.248 5.84917 273.688 5.40436C273.128 4.95455 272.451 4.72964 271.656 4.72964C270.872 4.72964 270.199 4.95205 269.64 5.39686C269.085 5.83668 268.657 6.44143 268.358 7.21111C268.063 7.97579 267.915 8.84792 267.915 9.82751Z" fill="white"/>
+<path d="M254.957 15.7885C253.777 15.7885 252.763 15.5386 251.913 15.0388C251.068 14.534 250.419 13.8343 249.964 12.9397C249.514 12.045 249.289 11.0155 249.289 9.85095C249.289 8.67144 249.516 7.63687 249.971 6.74725C250.431 5.85262 251.083 5.15541 251.928 4.65562C252.773 4.15083 253.777 3.89844 254.942 3.89844C255.946 3.89844 256.826 4.08086 257.581 4.44571C258.335 4.81056 258.933 5.32284 259.372 5.98257C259.812 6.64229 260.055 7.41697 260.1 8.30659H257.086C257.001 7.73183 256.776 7.26953 256.411 6.91967C256.051 6.56482 255.579 6.3874 254.994 6.3874C254.499 6.3874 254.067 6.52234 253.697 6.79223C253.332 7.05712 253.047 7.44445 252.843 7.95424C252.638 8.46403 252.535 9.08127 252.535 9.80597C252.535 10.5407 252.635 11.1654 252.835 11.6802C253.04 12.195 253.327 12.5873 253.697 12.8572C254.067 13.1271 254.499 13.262 254.994 13.262C255.359 13.262 255.686 13.1871 255.976 13.0371C256.271 12.8872 256.514 12.6698 256.703 12.3849C256.898 12.095 257.026 11.7477 257.086 11.3428H260.1C260.05 12.2225 259.81 12.9971 259.38 13.6669C258.955 14.3316 258.368 14.8514 257.618 15.2262C256.868 15.601 255.981 15.7885 254.957 15.7885Z" fill="white"/>
+<path d="M240.659 8.90634V15.5636H237.466V4.04837H240.51V6.08003H240.644C240.899 5.4103 241.327 4.88053 241.926 4.49069C242.526 4.09585 243.253 3.89844 244.108 3.89844C244.908 3.89844 245.605 4.07336 246.2 4.42322C246.794 4.77307 247.257 5.27286 247.587 5.92259C247.916 6.56732 248.081 7.337 248.081 8.23163V15.5636H244.888V8.80139C244.893 8.09668 244.713 7.54691 244.348 7.15208C243.983 6.75224 243.481 6.55233 242.841 6.55233C242.411 6.55233 242.031 6.64479 241.702 6.82971C241.377 7.01463 241.122 7.28452 240.937 7.63937C240.757 7.98923 240.664 8.41155 240.659 8.90634Z" fill="white"/>
+<path d="M235.699 0.210938V15.5645H232.453V0.210938H235.699Z" fill="white"/>
+<path d="M226.928 5.58517H223.644C223.584 5.16034 223.462 4.783 223.277 4.45314C223.092 4.11828 222.855 3.8334 222.565 3.5985C222.275 3.36359 221.94 3.18367 221.56 3.05872C221.185 2.93377 220.778 2.8713 220.338 2.8713C219.544 2.8713 218.851 3.06872 218.262 3.46355C217.672 3.85339 217.215 4.42315 216.89 5.17284C216.565 5.91753 216.402 6.82215 216.402 7.8867C216.402 8.98125 216.565 9.90086 216.89 10.6455C217.22 11.3902 217.679 11.9525 218.269 12.3323C218.859 12.7122 219.541 12.9021 220.316 12.9021C220.751 12.9021 221.153 12.8446 221.523 12.7297C221.898 12.6147 222.23 12.4473 222.52 12.2274C222.81 12.0025 223.05 11.7301 223.24 11.4102C223.435 11.0904 223.569 10.7255 223.644 10.3157L226.928 10.3307C226.843 11.0354 226.631 11.7151 226.291 12.3698C225.956 13.0196 225.504 13.6018 224.934 14.1166C224.369 14.6264 223.694 15.0312 222.91 15.3311C222.13 15.626 221.248 15.7734 220.263 15.7734C218.894 15.7734 217.669 15.4635 216.59 14.8438C215.515 14.2241 214.666 13.3269 214.041 12.1524C213.421 10.9779 213.111 9.55601 213.111 7.8867C213.111 6.2124 213.426 4.788 214.056 3.61349C214.686 2.43898 215.54 1.54435 216.62 0.929612C217.699 0.30987 218.914 0 220.263 0C221.153 0 221.978 0.124948 222.737 0.374843C223.502 0.624739 224.179 0.989586 224.769 1.46939C225.359 1.94419 225.839 2.52644 226.208 3.21616C226.583 3.90587 226.823 4.69554 226.928 5.58517Z" fill="white"/>
+<path d="M200.24 2.88732V0.210938H212.85V2.88732H208.149V15.5645H204.941V2.88732H200.24Z" fill="white"/>
+<path d="M187.712 15.5645V0.210938H193.859C194.989 0.210938 195.931 0.378368 196.686 0.713228C197.44 1.04809 198.008 1.51289 198.387 2.10765C198.767 2.6974 198.957 3.37711 198.957 4.14679C198.957 4.74654 198.837 5.27382 198.597 5.72863C198.357 6.17844 198.028 6.54829 197.608 6.83817C197.193 7.12305 196.718 7.32546 196.183 7.44541V7.59535C196.768 7.62034 197.315 7.78527 197.825 8.09015C198.34 8.39502 198.757 8.82234 199.077 9.37211C199.397 9.91688 199.557 10.5666 199.557 11.3213C199.557 12.136 199.355 12.8632 198.95 13.5029C198.55 14.1376 197.958 14.6399 197.173 15.0098C196.388 15.3796 195.421 15.5645 194.272 15.5645H187.712ZM190.958 12.9106H193.604C194.509 12.9106 195.169 12.7382 195.584 12.3933C195.998 12.0435 196.206 11.5787 196.206 10.9989C196.206 10.5741 196.103 10.1993 195.898 9.8744C195.694 9.54953 195.401 9.29464 195.021 9.10972C194.647 8.9248 194.199 8.83233 193.679 8.83233H190.958V12.9106ZM190.958 6.63575H193.365C193.809 6.63575 194.204 6.55828 194.549 6.40335C194.899 6.24342 195.174 6.01851 195.374 5.72863C195.579 5.43875 195.681 5.0914 195.681 4.68657C195.681 4.1318 195.484 3.68449 195.089 3.34463C194.699 3.00477 194.144 2.83484 193.425 2.83484H190.958V6.63575Z" fill="white"/>
+<path d="M172.211 12.6149V3.51367H173.088V12.6149H172.211ZM168.103 8.50658V7.62195H177.196V8.50658H168.103Z" fill="white"/>
+<path d="M125.942 1.10156H111.619V4.73037H116.886V15.3601H120.678V4.73037H125.942V1.10156Z" fill="white"/>
+<path d="M109.079 15.3601V1.10156H94.1836V15.3601H109.079ZM105.284 4.73037V11.7015H97.9792V4.73037H105.284Z" fill="white"/>
+<path d="M143.38 1.10156H128.484V15.3601H143.38V1.10156ZM139.585 4.73037V11.7015H132.28V4.73037H139.585Z" fill="white"/>
+<path d="M91.0385 1.10156V15.3601H87.2429V4.73037H83.494V15.3601H79.6391V4.73037H75.5007V15.3601H71.7051V1.10156H91.0385Z" fill="white"/>
+<path d="M32.9426 1.10156H18.1465V15.3601H21.9421V11.7015H29.147V15.3601H32.9426V1.10156ZM29.147 8.2219H21.9421V4.72738H29.147V8.2219Z" fill="white"/>
+<path d="M53.7314 15.3601H57.5271V11.7015H64.7319V15.3601H68.5276V1.10156H53.7314V15.3601ZM64.7319 8.2219H57.5271V4.72738H64.7319V8.2219Z" fill="white"/>
+<path d="M11.1345 10.466V15.3601H14.9301V1.10156H11.1345V6.01955L3.79563 1.10156H0V15.3601H3.79563V5.53611L11.1345 10.466Z" fill="white"/>
+<path d="M46.5822 15.3601L39.9695 10.9316V15.3601H36.1738V1.10156H39.9695V5.59877L46.6975 1.10156H50.6085L50.6116 4.63189H47.9877L47.7726 4.77513L42.609 8.2219L47.8879 11.803H50.6085V15.3601H46.5822Z" fill="white"/>
+<path d="M154.583 12.3428C154.106 11.922 153.679 11.4565 153.305 10.9462C153.093 10.6507 152.909 10.3523 152.744 10.0509H155.68V8.93779H152.055V6.1386H154.508V6.59518H155.711V2.01143H152.037V0.423828H150.824V2.01143H147.219V6.63995H148.363V6.1386H150.824V8.93779H147.25V10.0509H150.167C150.073 10.23 149.974 10.406 149.865 10.5791C149.615 10.982 149.335 11.364 149.017 11.731C148.705 12.0951 148.369 12.4293 148.007 12.7277C147.646 13.0262 147.266 13.2798 146.873 13.4857C146.97 13.5514 147.063 13.6439 147.16 13.7603C147.263 13.8707 147.362 13.9811 147.465 14.0975C147.568 14.2079 147.649 14.3064 147.714 14.3989C148.25 14.0706 148.749 13.6737 149.21 13.2142V14.19H150.849V15.7418H152.062V14.19H153.645V13.1485C153.645 13.1485 153.651 13.1545 153.654 13.1575C154.137 13.632 154.654 14.0348 155.209 14.3631C155.278 14.2586 155.365 14.1482 155.468 14.0259C155.571 13.8976 155.673 13.7752 155.782 13.6618C155.898 13.5454 156.001 13.4529 156.097 13.3783C155.571 13.1097 155.069 12.7665 154.592 12.3458L154.583 12.3428ZM154.511 3.08873V5.0613H152.04V3.08873H154.511ZM148.366 5.0613V3.08873H150.828V5.0613H148.366ZM149.341 13.0739C149.79 12.6114 150.195 12.1011 150.56 11.54C150.659 11.3878 150.753 11.2327 150.846 11.0775V13.0739H149.341ZM152.059 13.0739V11.0506C152.155 11.2177 152.258 11.3848 152.364 11.549C152.725 12.107 153.127 12.6143 153.573 13.0739H152.059Z" fill="white"/>
+</svg>
+  </div>
+
+</div>
+
+
+</div>
+
+<script>
+// ── Custom cursor ────────────────────────────────────────────
+(function() {
+  const cursor = document.getElementById('custom-cursor');
+  document.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top  = e.clientY + 'px';
+  });
+})();
+
+// ── Logo dot color cycling ────────────────────────────────────
+(function() {
+  const dot = document.getElementById('logo-dot');
+  const COLORS = [
+    'rgb(10,26,20)',    // black
+    'rgb(255,255,255)', // white
+    'rgb(163,255,0)',   // lime green
+  ];
+  let colorIdx = 1; // start at white
+
+  // Use CSS transition — no RAF, no blinking
+  dot.style.transition = 'fill 0.4s ease';
+  dot.setAttribute('fill', COLORS[colorIdx]);
+
+  let lastX = -999, lastY = -999;
+  let cooldown = false;
+
+  window.addEventListener('mousemove', (e) => {
+    if (cooldown) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    if (Math.sqrt(dx*dx + dy*dy) < 10) return;
+
+    // Advance one color stop
+    colorIdx = (colorIdx + 1) % COLORS.length;
+    dot.setAttribute('fill', COLORS[colorIdx]);
+
+    // Cooldown prevents rapid-fire advances — wait for transition to finish
+    cooldown = true;
+    setTimeout(() => { cooldown = false; }, 450);
+  });
+})();
+
+// ── Quote ticker (desktop only) ──────────────────────────────
+(function() {
+  if (window.innerWidth < 768) return;
+
+  const QUOTES = [
+    ['“If the mind were simple enough for us to understand, we would be too simple to understand it.”', '— Ray Kurzweil'],
+    ['“Any sufficiently advanced technology is indistinguishable from magic.”', '— Arthur C. Clarke'],
+    ['“The future is already here – it’s just not evenly distributed.”', '— William Gibson'],
+    ['“Intelligence is an accident of evolution, and not necessarily an advantage.”', '— Isaac Asimov'],
+    ['“Intelligence as the level at which an aware organism demands, ‘What’s in it for me?’”', '— Robert A. Heinlein'],
+  ];
+
+  const el = document.getElementById('quote-text');
+  let idx = 0;
+
+  function showQuote() {
+    const [quote, attr] = QUOTES[idx % QUOTES.length];
+    el.innerHTML = '<span style="display:block;">' + quote + '</span><span style="display:block; opacity:0.6;">' + attr + '</span>';
+    // Fade in
+    el.style.opacity = quoteRevealed ? '1' : '0.05';
+    // Hold for 5s, then fade out and show next
+    setTimeout(() => {
+      el.style.opacity = '0';
+      setTimeout(() => {
+        idx++;
+        showQuote();
+      }, 900); // wait for fade-out transition
+    }, 5500);
+  }
+
+  // Show ticker on desktop only
+  if (window.innerWidth >= 768) {
+    document.getElementById('quote-ticker').style.display = 'flex';
+  }
+
+  // Start after a short delay so page loads first
+  setTimeout(showQuote, 1800);
+
+  // Quote dot — cycles like logo dot, always settles on a full color stop
+  (function() {
+    const qdotSvg  = document.getElementById('quote-dot');
+    const qdotPath = qdotSvg.querySelector('path');
+    const COLORS = [
+      'rgb(10,26,20)',    // black
+      'rgb(255,255,255)', // white
+      'rgb(163,255,0)',   // lime green
+    ];
+    let colorIdx = 0;
+    qdotPath.setAttribute('fill', COLORS[colorIdx]);
+
+    let cooldown = false;
+    let lastX = -999, lastY = -999;
+
+    window.addEventListener('mousemove', (e) => {
+      if (!qdotSvg._cycling || cooldown) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      if (Math.sqrt(dx*dx + dy*dy) < 10) return;
+      colorIdx = (colorIdx + 1) % COLORS.length;
+      qdotPath.style.transition = 'fill 0.4s ease';
+      qdotPath.setAttribute('fill', COLORS[colorIdx]);
+      cooldown = true;
+      setTimeout(() => { cooldown = false; }, 450);
+    });
+  })();
+
+  // Hover: turn text black and increase size by 20%
+  const ticker = document.getElementById('quote-ticker');
+  let quoteRevealed = false;
+
+  ticker.addEventListener('mouseenter', () => {
+    el.style.opacity = '1';
+    el.style.color = '#000000';
+    const qdot = document.getElementById('quote-dot');
+    qdot.style.opacity = '1';
+    qdot._cycling = true;
+  });
+  ticker.addEventListener('mouseleave', () => {
+    quoteRevealed = true;
+    // Stay fully visible and keep color after any hover
+    el.style.opacity = '1';
+    el.style.color = '#000000';
+    const qdot2 = document.getElementById('quote-dot');
+    qdot2.style.opacity = '1';
+    qdot2._cycling = false;
+  });
+})();
+
+// ── Auth checks (desktop only) ──────────────────────────────
+(function() {
+  if (window.innerWidth < 768) {
+    // On mobile: unlock form immediately, no auth needed
+    const wrapper = document.getElementById('form-wrapper');
+    const input = document.getElementById('email-input');
+    if (wrapper) { wrapper.classList.remove('form-locked'); wrapper.style.opacity = '1'; }
+    if (input) input.removeAttribute('disabled');
+    return;
+  }
+  let mouseMoves = 0;
+  let mouseChecked = false;
+  let clueChecked = false;
+
+  function tryUnlock() {
+    if (mouseChecked && clueChecked) {
+      const wrapper = document.getElementById('form-wrapper');
+      const input = document.getElementById('email-input');
+      const label = document.querySelector('.form-label');
+      wrapper.classList.remove('form-locked');
+      input.removeAttribute('disabled');
+      if (label) label.textContent = 'Authenticated:';
+      // Subtle fade-in unlock
+      wrapper.style.transition = 'opacity 0.6s ease';
+      wrapper.style.opacity = '0.4';
+      setTimeout(() => { wrapper.style.opacity = '1'; }, 50);
+    }
+  }
+
+  // Check 1: countdown from 5 distinct moves, auto-checks at 0
+  // "Distinct move" = mouse has been still for at least 300ms, then moved again
+  const moveCountEl = document.getElementById('move-count');
+  let moveCooldown = false;
+
+  window.addEventListener('mousemove', () => {
+    if (mouseChecked || moveCooldown) return;
+    moveCooldown = true;
+    mouseMoves++;
+    const remaining = Math.max(0, 5 - mouseMoves);
+    if (moveCountEl) moveCountEl.textContent = remaining;
+    if (mouseMoves >= 5) {
+      mouseChecked = true;
+      document.getElementById('check-mouse').classList.add('checked');
+      tryUnlock();
+    }
+    // Cooldown resets after mouse is still for 300ms
+    setTimeout(() => { moveCooldown = false; }, 300);
+  });
+
+  // Check 2: hover over quote div
+  const ticker = document.getElementById('quote-ticker');
+  if (ticker) {
+    ticker.addEventListener('mouseenter', () => {
+      if (clueChecked) return;
+      clueChecked = true;
+      const check = document.getElementById('check-clue');
+      check.classList.add('checked');
+      tryUnlock();
+    });
+  }
+})();
+
+function handleSubmit() {
+  const input = document.getElementById('email-input');
+  const formRow = document.getElementById('form-row');
+  const successMsg = document.getElementById('success-msg');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value.trim())) {
+    input.style.borderColor = 'rgba(0,0,0,0.5)'; input.focus(); return;
+  }
+  formRow.style.display = 'none';
+  successMsg.classList.add('visible');
+}
+document.getElementById('email-input').addEventListener('keydown', e => { if (e.key === 'Enter') handleSubmit(); });
+
+// ── Fluid simulation ─────────────────────────────────────────
+(function () {
+  const canvas = document.getElementById('fluid-canvas');
+  const ctx = canvas.getContext('2d');
+
+  const COLS = 80, ROWS = 60;
+  let W, H, cellW, cellH;
+
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W; canvas.height = H;
+    cellW = W / COLS; cellH = H / ROWS;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const N = COLS, M = ROWS;
+  const size = (N + 2) * (M + 2);
+  let u  = new Float32Array(size), v  = new Float32Array(size);
+  let u0 = new Float32Array(size), v0 = new Float32Array(size);
+  let d  = new Float32Array(size), d0 = new Float32Array(size);
+  const phase = new Float32Array(size);
+
+  function IX(x, y) { return x + (N + 2) * y; }
+
+  function addSource(x, s, dt) { for (let i = 0; i < size; i++) x[i] += dt * s[i]; }
+
+  function setBnd(b, x) {
+    for (let i = 1; i <= N; i++) {
+      x[IX(0,   i)] = b === 1 ? -x[IX(1, i)] : x[IX(1, i)];
+      x[IX(N+1, i)] = b === 1 ? -x[IX(N, i)] : x[IX(N, i)];
+      x[IX(i,   0)] = b === 2 ? -x[IX(i, 1)] : x[IX(i, 1)];
+      x[IX(i, M+1)] = b === 2 ? -x[IX(i, M)] : x[IX(i, M)];
+    }
+    x[IX(0,   0  )] = 0.5*(x[IX(1,0  )]+x[IX(0,  1)]);
+    x[IX(0,   M+1)] = 0.5*(x[IX(1,M+1)]+x[IX(0,  M)]);
+    x[IX(N+1, 0  )] = 0.5*(x[IX(N,0  )]+x[IX(N+1,1)]);
+    x[IX(N+1, M+1)] = 0.5*(x[IX(N,M+1)]+x[IX(N+1,M)]);
+  }
+
+  function linSolve(b, x, x0, a, c) {
+    const inv = 1.0 / c;
+    for (let k = 0; k < 10; k++) {
+      for (let j = 1; j <= M; j++)
+        for (let i = 1; i <= N; i++)
+          x[IX(i,j)] = (x0[IX(i,j)] + a*(x[IX(i-1,j)]+x[IX(i+1,j)]+x[IX(i,j-1)]+x[IX(i,j+1)])) * inv;
+      setBnd(b, x);
+    }
+  }
+
+  function diffuse(b, x, x0, diff, dt) { linSolve(b, x, x0, dt*diff*N*M, 1+4*dt*diff*N*M); }
+
+  function advect(b, d, d0, u, v, dt) {
+    const dtx = dt*N, dty = dt*M;
+    for (let j = 1; j <= M; j++) {
+      for (let i = 1; i <= N; i++) {
+        let x = Math.max(0.5, Math.min(N+0.5, i - dtx*u[IX(i,j)]));
+        let y = Math.max(0.5, Math.min(M+0.5, j - dty*v[IX(i,j)]));
+        const i0=Math.floor(x), i1=i0+1, j0=Math.floor(y), j1=j0+1;
+        const s1=x-i0, s0=1-s1, t1=y-j0, t0=1-t1;
+        d[IX(i,j)] = s0*(t0*d0[IX(i0,j0)]+t1*d0[IX(i0,j1)])+s1*(t0*d0[IX(i1,j0)]+t1*d0[IX(i1,j1)]);
+      }
+    }
+    setBnd(b, d);
+  }
+
+  function project(u, v, p, div) {
+    for (let j = 1; j <= M; j++)
+      for (let i = 1; i <= N; i++) {
+        div[IX(i,j)] = -0.5*((u[IX(i+1,j)]-u[IX(i-1,j)])/N+(v[IX(i,j+1)]-v[IX(i,j-1)])/M);
+        p[IX(i,j)] = 0;
+      }
+    setBnd(0,div); setBnd(0,p); linSolve(0,p,div,1,4);
+    for (let j = 1; j <= M; j++)
+      for (let i = 1; i <= N; i++) {
+        u[IX(i,j)] -= 0.5*N*(p[IX(i+1,j)]-p[IX(i-1,j)]);
+        v[IX(i,j)] -= 0.5*M*(p[IX(i,j+1)]-p[IX(i,j-1)]);
+      }
+    setBnd(1,u); setBnd(2,v);
+  }
+
+  function velStep(u,v,u0,v0,visc,dt) {
+    addSource(u,u0,dt); addSource(v,v0,dt);
+    u0.set(u); diffuse(1,u,u0,visc,dt);
+    v0.set(v); diffuse(2,v,v0,visc,dt);
+    project(u,v,u0,v0); u0.set(u); v0.set(v);
+    advect(1,u,u0,u0,v0,dt); advect(2,v,v0,u0,v0,dt);
+    project(u,v,u0,v0);
+  }
+
+  function denStep(d,d0,u,v,diff,dt) {
+    addSource(d,d0,dt); d0.set(d); diffuse(0,d,d0,diff,dt);
+    d0.set(d); advect(0,d,d0,u,v,dt);
+  }
+
+  // Color stops: mint → yellow → orange → sky blue → mint
+  const STOPS = [
+    [36,  247, 205],  // mint     #24F7CD
+    [163, 255, 0  ],  // lime green
+    [245, 230, 66 ],  // yellow   #F5E642
+  ];
+
+  function phaseToRGB(ph) {
+    const n = STOPS.length;
+    if (n === 1) return STOPS[0];
+    const cycle = ph % n;
+    const idx = Math.floor(cycle) % n;
+    const frac = cycle - Math.floor(cycle);
+    const a = STOPS[idx], b = STOPS[(idx+1)%n];
+    return [
+      Math.round(a[0]+(b[0]-a[0])*frac),
+      Math.round(a[1]+(b[1]-a[1])*frac),
+      Math.round(a[2]+(b[2]-a[2])*frac),
+    ];
+  }
+
+  // Offscreen canvas for blur — draw dye here, then composite blurred onto main
+  const offscreen = document.createElement('canvas');
+  const octx = offscreen.getContext('2d');
+
+  function resizeOffscreen() {
+    offscreen.width = W; offscreen.height = H;
+  }
+  resizeOffscreen();
+  window.addEventListener('resize', resizeOffscreen);
+
+  // Pre-cache gradients keyed by color string to avoid recreating each frame
+  const gradCache = new Map();
+
+  function getGrad(cx, cy, radius, r, g, b, alpha) {
+    const key = r+','+g+','+b;
+    // Gradients are position-dependent so we always create fresh ones
+    const grad = octx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+    grad.addColorStop(0,   'rgba('+r+','+g+','+b+','+alpha.toFixed(3)+')');
+    grad.addColorStop(0.4, 'rgba('+r+','+g+','+b+','+(alpha*0.6).toFixed(3)+')');
+    grad.addColorStop(1,   'rgba('+r+','+g+','+b+',0)');
+    return grad;
+  }
+
+  function render() {
+    // Clear offscreen
+    octx.clearRect(0, 0, W, H);
+
+    // Draw each dye cell as a soft radial gradient blob — no hard edges
+    const blobR = cellW * 3.5; // blob radius in screen px, larger = softer/more diffuse
+    for (let j = 1; j <= M; j++) {
+      for (let i = 1; i <= N; i++) {
+        const dens = d[IX(i,j)];
+        if (dens < 0.003) continue;
+        const clamped = Math.min(1, dens);
+        const [r,g,b] = phaseToRGB(phase[IX(i,j)]);
+        const alpha = Math.min(0.85, clamped * 1.4);
+        // Center of this cell in screen coords
+        const cx = (i - 0.5) * cellW;
+        const cy = H - (j - 0.5) * cellH;
+        octx.fillStyle = getGrad(cx, cy, blobR, r, g, b, alpha);
+        octx.fillRect(cx - blobR, cy - blobR, blobR*2, blobR*2);
+      }
+    }
+
+    // Draw mint background on main canvas
+    ctx.fillStyle = '#24F7CD';
+    ctx.fillRect(0, 0, W, H);
+
+    // Composite — single drawImage, browser composites the pre-blended gradients
+    ctx.drawImage(offscreen, 0, 0);
+  }
+
+  // Mouse
+  let mouse = { cx: -1, cy: -1, px: -1, py: -1 };
+
+  function toGrid(ex, ey) {
+    return {
+      gx: Math.round((ex / W) * N) + 1,
+      gy: Math.round((1 - ey / H) * M) + 1
+    };
+  }
+
+  function onMove(ex, ey) {
+    const { gx, gy } = toGrid(ex, ey);
+    mouse.px = mouse.cx; mouse.py = mouse.cy;
+    mouse.cx = gx; mouse.cy = gy;
+    if (mouse.px < 0) { mouse.px = gx; mouse.py = gy; }
+    const dx = mouse.cx - mouse.px;
+    const dy = mouse.cy - mouse.py;
+    const r = 2;
+    for (let dj = -r; dj <= r; dj++) {
+      for (let di = -r; di <= r; di++) {
+        const ni = gx+di, nj = gy+dj;
+        if (ni < 1 || ni > N || nj < 1 || nj > M) continue;
+        const f = Math.exp(-(di*di+dj*dj)/(r*r));
+        const idx = IX(ni, nj);
+        u0[idx] += dx * 3 * f;
+        v0[idx] += dy * 3 * f;
+        // Write density directly (no max) so old dye is always replaced by fresh stroke
+        d[idx]  = 1.2 * f;
+        d0[idx] = 1.2 * f;
+        phase[idx] = Math.floor(phase[idx]);
+      }
+    }
+  }
+
+  window.addEventListener('mousemove', e => {
+    lastMoveTime = Date.now();
+    onMove(e.clientX, e.clientY);
+  });
+  window.addEventListener('touchmove', e => {
+    e.preventDefault();
+    lastMoveTime = Date.now();
+    onMove(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: false });
+
+  const VISC = 0.00008, DIFF = 0.00005, DT = 0.055, PHASE_SPEED = 0.008;
+  const DECAY      = 0.98;   // normal decay
+  const IDLE_DECAY = 0.88;   // idle:   gone in ~1s after 2s idle threshold
+  const IDLE_MS    = 2000;
+  // Declared here so event listeners below can reference it
+  let lastMoveTime = Date.now();
+
+  function loop() {
+    const idle = (Date.now() - lastMoveTime) > IDLE_MS;
+    const decay = idle ? IDLE_DECAY : DECAY;
+
+    for (let i = 0; i < size; i++) {
+      if (d[i] > 0.002) phase[i] += PHASE_SPEED;
+      u0[i] *= 0.85; v0[i] *= 0.85; d0[i] *= 0.85;
+    }
+    velStep(u, v, u0, v0, VISC, DT);
+    denStep(d, d0, u, v, DIFF, DT);
+    for (let i = 0; i < size; i++) d[i] *= decay;
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+})();
+
+</script>
+</body>
+</html>
